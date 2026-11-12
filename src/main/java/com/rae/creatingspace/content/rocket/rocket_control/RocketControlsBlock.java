@@ -120,11 +120,11 @@ public class RocketControlsBlock extends Block implements IBE<RocketControlsBloc
         Optional<RocketControlsBlockEntity> blockEntityOptional = getBlockEntityOptional(blockGetter, pos);
 
         CompoundTag                         tag             = stack.getOrCreateTag();
-        HashMap<ResourceLocation, BlockPos> blockPosHashMap = blockEntityOptional.map(RocketControlsBlockEntity::getInitialPosMap).orElse(null);
+        /*HashMap<ResourceLocation, BlockPos> blockPosHashMap = blockEntityOptional.map(RocketControlsBlockEntity::getInitialPosMap).orElse(null);
         if (blockPosHashMap != null) {
 
             tag.put("initialPosMap", RocketControlsBlockEntity.putPosMap(blockPosHashMap));
-        }
+        }*/
         Component customName = blockEntityOptional.map(RocketControlsBlockEntity::getCustomName).orElse(null);
         if (customName != null)
             stack.setHoverName(customName);
