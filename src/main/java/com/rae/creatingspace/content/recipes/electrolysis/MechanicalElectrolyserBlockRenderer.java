@@ -35,6 +35,8 @@ public class MechanicalElectrolyserBlockRenderer extends KineticBlockEntityRende
 		if (VisualizationManager.supportsVisualization(be.getLevel())) return;
 
 		BlockState blockState = be.getBlockState();
+		KineticBlockEntityRenderer.renderRotatingKineticBlock(be, getRenderedBlockState(be), ms, bufferSource.getBuffer(RenderType.solid()), light);
+
 		SuperByteBuffer headRender = CachedBuffers.partialFacing(PartialModelInit.ELECTROLYZER_HEAD, blockState,
 				blockState.getValue(HORIZONTAL_FACING));
 		headRender.translate(0, -renderedHeadOffset, 0)

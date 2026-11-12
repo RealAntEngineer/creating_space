@@ -35,7 +35,7 @@ public class CatalystCarrierRenderer extends KineticBlockEntityRenderer<Catalyst
     }
 
     @Override
-    public boolean shouldRenderOffScreen(CatalystCarrierBlockEntity be) {
+    public boolean shouldRenderOffScreen(@NotNull CatalystCarrierBlockEntity be) {
         return true;
     }
 

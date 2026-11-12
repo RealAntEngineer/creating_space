@@ -4,38 +4,52 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.rae.creatingspace.CreatingSpace;
 
+
 import com.rae.creatingspace.init.EngineMaterialInit;
 import com.simibubi.create.foundation.utility.FilesHelper;
 import com.tterrag.registrate.providers.ProviderType;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.data.DataGenerator;
+import net.minecraft.data.PackOutput;
 import net.minecraftforge.common.data.ExistingFileHelper;
 import net.minecraftforge.data.event.GatherDataEvent;
 
 import java.util.Map.Entry;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
 
 public class CSDatagen {
 	public static void gatherData(GatherDataEvent event) {
 		addExtraRegistrateData();
 
-		DataGenerator generator = event.getGenerator();
-		ExistingFileHelper existingFileHelper = event.getExistingFileHelper();
+		DataGenerator                            generator      = event.getGenerator();
+		PackOutput                               output             = generator.getPackOutput();
+		CompletableFuture<HolderLookup.Provider> lookupProvider     = event.getLookupProvider();
+		ExistingFileHelper                       existingFileHelper = event.getExistingFileHelper();
 
 		if (event.includeClient()) {
 			//generator.addProvider(true, AllSoundEvents.provider(generator));
 		}
 		//TODO use this to load the info for dimensions (need to be one file for each dimension)
 		if (event.includeServer()) {
-			//generator.addProvider(true, new CreateRecipeSerializerTagsProvider(generator, existingFileHelper));
 
-			//generator.addProvider(true, new AllAdvancements(generator));
+			//CS Recipes
+			//generator.addProvider(true, new CSStandardRecipeGen(output, lookupProvider));
+			//generator.addProvider(true, new CSPressingRecipeGen(output, lookupProvider, CreatingSpace.MODID));
+			//generator.addProvider(true, new CSCrushingRecipeGen(output, lookupProvider, CreatingSpace.MODID));
+			//generator.addProvider(true, new CSMixingRecipeGen(output, lookupProvider, CreatingSpace.MODID));
+			//generator.addProvider(true, new CSWashingRecipeGen(output, lookupProvider, CreatingSpace.MODID));
+			//generator.addProvider(true, new CSAirLiquefyingRecipeGen(output, lookupProvider));
+			//generator.addProvider(true, new CSChemicalSynthesisRecipeGen(output, lookupProvider));
+			//generator.addProvider(true, new CSMechanicalElectrolysisRecipeGen(output, lookupProvider));
+			//generator.addProvider(true, new CSSequencedAssemblyRecipeGen(output, lookupProvider));
+            //generator.addProvider(true, new CSLootTableProvider(output, lookupProvider));
+			//generator.addProvider(true, new EngineSequencedAssemblyProvider(output));
+			// it doesn't quite work. the output is wrong right now and it's missing some of it
 
-			//generator.addProvider(true, new StandardRecipeGen(generator));
-			//generator.addProvider(true, new MechanicalCraftingRecipeGen(generator));
-			//generator.addProvider(true, new SequencedAssemblyRecipeGen(generator));
-			//ProcessingRecipeGen.registerAll(generator);
+            //generator.addProvider(true, new CSWorldGenProvider(output, lookupProvider));
 
-//			AllOreFeatureConfigEntries.gatherData(event);
+			// event.getGenerator().addProvider(true, new RegistrateDataProvider(REGISTRATE, CreatingSpace.MODID, event));
 		}
 	}
 

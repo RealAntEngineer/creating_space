@@ -242,11 +242,6 @@ public class RocketContraptionEntity extends AbstractContraptionEntity {
     protected void tickContraption() {
         if (!(contraption instanceof RocketContraption))
             return;
-        /*if (failedToLaunch) {//happens when fail to have enough fuel
-            getEntityData().set(STATUS_DATA_ACCESSOR, RocketStatus.BLOCKED);
-            //disassemble();
-            return;
-        }*/
 
         if (level().isClientSide) {
             clientOffsetDiff *= .75f;
@@ -259,46 +254,25 @@ public class RocketContraptionEntity extends AbstractContraptionEntity {
                 tickConsumptionAndSpeed();
                 tickDimensionChangeLogic();
 
-                Vec3 candidate = getDeltaMovement();
-                double floorY = Math.floor(position().y);
-                double fy = position().y - floorY; // fractional offset from the block below, always in [0,1)
-
-                boolean collided = false;
-                int failCount = 0;
-                // scale attempts to the distance we might need to shrink through, plus slack for the fy snap
-                final int maxFails = (int) Math.abs(candidate.y) + 4;
-
-                while (true) {
-                    setContraptionMotion(candidate);
-
-                    boolean collides = ContraptionCollider.collideBlocks(this)
-                            || level().getMaxBuildHeight() < this.getBoundingBox().maxY + candidate.y;
-
-                    if (!collides)
-                        break;
-
-                    collided = true;
-
-                    // no room left to shrink into — stop immediately instead of spinning on an unchanging candidate
-                    if (candidate.y + fy == 0 || failCount >= maxFails) {
-                        candidate = Vec3.ZERO;
-                        setContraptionMotion(candidate);
-                        break;
-                    }
-
-                    failCount++;
-                    double steppedY = stepTowardsBlock(candidate.y + fy) - fy;
-                    candidate = new Vec3(candidate.x, steppedY, candidate.z);
-                }
+                double travelDirY = Math.signum(getDeltaMovement().y);
+                boolean collided = manageCollision(this);
 
                 if (tickCount > 2 || collided) {
-                    Vec3 moveVec = VecHelper.clampComponentWise(candidate, (float) 1);
+                    Vec3 moveVec = VecHelper.clampComponentWise(getDeltaMovement(), (float) 1);
                     move(moveVec.x, moveVec.y, moveVec.z);
                 }
 
                 if (collided) {
                     getEntityData().set(STATUS_DATA_ACCESSOR, isReentry() ? RocketStatus.IDLE : RocketStatus.COLLISION);
                     setContraptionMotion(Vec3.ZERO);
+                    this.speed = 0;
+                    //Snap y to a full block, back out of whatever we hit: up when landing, down when blocked while rising.
+                    //No snap without a travel direction: flooring then could sink the rocket.
+                    if (travelDirY != 0) {
+                        double snappedY = travelDirY < 0 ? Math.ceil(getY() - SNAP_TOLERANCE)
+                                : Math.floor(getY() + SNAP_TOLERANCE);
+                        setPos(getX(), snappedY, getZ());
+                    }
                 }
 
             } else {
@@ -319,6 +293,63 @@ public class RocketContraptionEntity extends AbstractContraptionEntity {
         if (alreadyOnBlock)
             return value - sign; // already a whole block, reduce by one more full block
         return sign > 0 ? Math.floor(value) : Math.ceil(value); // snap to the nearest block boundary behind it
+    }
+
+    private static final double COLLISION_EPSILON = 1.0E-4;
+    private static final double SNAP_TOLERANCE = 1.0E-3;
+
+    //TODO in the future put that in a Util class
+    private static boolean manageCollision(AbstractContraptionEntity rocket) {
+        Vec3 originalMotion = rocket.getDeltaMovement();
+        double startY = rocket.position().y;
+        double dir = Math.signum(originalMotion.y);
+
+        Vec3 candidate = originalMotion;
+        Double boundary = null; // lazily computed on first collision
+        boolean collided = false;
+
+        while (true) {
+            rocket.setContraptionMotion(candidate);
+            ((RocketContraptionEntity)rocket).speed = candidate.length();
+
+            boolean collides = ContraptionCollider.collideBlocks(rocket)
+                    || rocket.level().getMaxBuildHeight() < rocket.getBoundingBox().maxY + candidate.y;
+
+            if (!collides)
+                break;
+
+            collided = true;
+
+            if (dir == 0) {
+                candidate = Vec3.ZERO;
+                rocket.setContraptionMotion(candidate);
+                ((RocketContraptionEntity)rocket).speed = candidate.length();
+                break;
+            }
+
+            if (boundary == null) {
+                double targetY = startY + originalMotion.y;
+                boundary = dir > 0 ? Math.floor(targetY) : Math.ceil(targetY);
+            } else {
+                boundary -= dir;
+            }
+
+            // pull back a hair from the exact boundary so float error can't push us back into collision
+            double safeY = boundary - dir * COLLISION_EPSILON;
+
+            // if that safe target isn't actually a forward step from our current position, no room left
+            boolean noRoom = dir > 0 ? safeY < startY + COLLISION_EPSILON
+                    : safeY > startY - COLLISION_EPSILON;
+            if (noRoom) {
+                candidate = Vec3.ZERO;
+                rocket.setContraptionMotion(candidate);
+                ((RocketContraptionEntity)rocket).speed = candidate.length();
+                break;
+            }
+
+            candidate = new Vec3(originalMotion.x, safeY - startY, originalMotion.z);
+        }
+        return collided;
     }
 
     @Override
@@ -467,6 +498,7 @@ public class RocketContraptionEntity extends AbstractContraptionEntity {
         if (position().get(Direction.Axis.Y) > 300 && !isReentry()) {
 
 
+            assert this.nextPath != null;
             ServerLevel destServerLevel = Objects.requireNonNull(this.level().getServer()).getLevel(
                     ResourceKey.create(Registries.DIMENSION, this.nextPath.destination)
             );

@@ -110,7 +110,7 @@ public class FlightRecorderInteraction extends MovingInteractionBehaviour {
 
                         );
                         for (TagKey<Fluid> fluidTagKey : lastAssemblyData.propellantStatusData().consumedMassForEachPropellant().keySet()) {
-                            Float   consumedMass = Float.valueOf(lastAssemblyData.propellantStatusData().consumedMassForEachPropellant().get(fluidTagKey));
+                            Float   consumedMass = lastAssemblyData.propellantStatusData().consumedMassForEachPropellant().get(fluidTagKey);
                             Integer fluidMass    = lastAssemblyData.propellantStatusData().massForEachPropellant().get(fluidTagKey);
 
                             if (fluidMass == null) {

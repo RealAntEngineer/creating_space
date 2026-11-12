@@ -12,6 +12,7 @@ import com.rae.creatingspace.content.planets.CSDimensionUtil;
 import com.rae.creatingspace.content.rocket.RocketTeleporter;
 import com.rae.creatingspace.init.ingameobject.BlockInit;
 import com.rae.creatingspace.init.ingameobject.ItemInit;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -34,6 +35,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.MissingMappingsEvent;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -73,18 +75,18 @@ public class CSEventHandler {
     }
 
     @SubscribeEvent
-    public static void entityLivingEvent(LivingEvent.LivingTickEvent livingTickEvent){
+    public static void entityLivingEvent(LivingEvent.LivingTickEvent livingTickEvent) {
         final LivingEntity entityLiving = livingTickEvent.getEntity();
-        Level level = entityLiving.level();
-        ResourceLocation dimension = level.dimension().location();
+        Level              level        = entityLiving.level();
+        ResourceLocation   dimension    = level.dimension().location();
         //fall from orbit
-        if (CSDimensionUtil.isOrbit(level.dimension().location())){
-            if (!level.isClientSide){
-                if (entityLiving instanceof ServerPlayer player){
-                    if (player.getY() < level.dimensionType().minY()+10){
+        if (CSDimensionUtil.isOrbit(level.dimension().location())) {
+            if (!level.isClientSide) {
+                if (entityLiving instanceof ServerPlayer player) {
+                    if (player.getY() < level.dimensionType().minY() + 10) {
                         ResourceKey<Level> dimensionToTeleport = CSDimensionUtil.planetUnder(dimension);
 
-                        if (dimensionToTeleport!=null) {
+                        if (dimensionToTeleport != null) {
                             ServerLevel destServerLevel = Objects.requireNonNull(level.getServer()).getLevel(dimensionToTeleport);
 
                             assert destServerLevel != null;
@@ -94,7 +96,7 @@ public class CSEventHandler {
                                 vehicle.ejectPassengers();
                                 vehicle.changeDimension(destServerLevel, new RocketTeleporter(destServerLevel));
                                 player.changeDimension(destServerLevel, new RocketTeleporter(destServerLevel));
-                                player.startRiding(vehicle,true);
+                                player.startRiding(vehicle, true);
                             } else {
                                 player.changeDimension(destServerLevel, new RocketTeleporter(destServerLevel));
 
@@ -106,8 +108,13 @@ public class CSEventHandler {
         }
         //suffocating
         if (entityLiving.tickCount % 20 == 0) {
-            if (!inO2(entityLiving) && entityLiving.isAttackable()) {
-                if (entityLiving instanceof ServerPlayer player)  {
+            // inO2() consumes the "inside an oxygen room" flag, so it must be evaluated exactly once
+            // per check. Calling it twice made the second call report "no oxygen" for entities
+            // standing in a sealed room (they took overheating damage inside pressurised rooms).
+            boolean hasAir = inO2(entityLiving);
+            if (!hasAir && entityLiving.isAttackable()) {
+                //suffocating
+                if (entityLiving instanceof ServerPlayer player) {
                     if (playerNeedEquipment(player)) {
                         if (checkPlayerO2Equipment(player)) {
                             ItemStack tank = player.getItemBySlot(EquipmentSlot.CHEST);
@@ -120,19 +127,18 @@ public class CSEventHandler {
                 } else if (!(TagsInit.CustomEntityTag.SPACE_CREATURES.matches(entityLiving))) {
                     entityLiving.hurt(CSDamageSources.no_oxygen(level), 2f);
                 }
-            }
-        }
-        //overheating
-        if (entityLiving.tickCount % 20 == 0 && !inO2(entityLiving) && entityLiving.isAttackable()) {
-            if (entityLiving instanceof ServerPlayer player) {
-                if (playerNeedEquipment(player) && player.level().dimension().location().toString().equals("creatingspace:venus") && !checkPlayerO2Equipment(player)) {
-                    player.hurt(CSDamageSources.over_heat(level), 0.5F);
+                //overheating
+                if (entityLiving instanceof ServerPlayer player) {
+                    if (playerNeedEquipment(player) && player.level().dimension().location().toString().equals("creatingspace:venus") && !checkPlayerO2Equipment(player)) {
+                        player.hurt(CSDamageSources.over_heat(level), 0.5F);
+                    }
+                } else if (!TagsInit.CustomEntityTag.SPACE_CREATURES.matches(entityLiving)) {
+                    entityLiving.hurt(CSDamageSources.over_heat(level), 0.5F);
                 }
-            } else if (!TagsInit.CustomEntityTag.SPACE_CREATURES.matches(entityLiving)) {
-                entityLiving.hurt(CSDamageSources.over_heat(level), 0.5F);
             }
         }
     }
+
 
     @SubscribeEvent
     public static void playerSleeping(SleepFinishedTimeEvent sleepFinishedEvent) {
@@ -185,38 +191,56 @@ public class CSEventHandler {
 
     @SubscribeEvent
     public static void onBlockPlaced(BlockEvent.NeighborNotifyEvent event) {
-        boolean blockPlaced = false;
-        Level level = (Level) event.getLevel();
-        AABB colBoxInside = new AABB(event.getPos());
+        // rooms only exist (and only matter) on the logical server
+        if (!(event.getLevel() instanceof ServerLevel level)) {
+            return;
+        }
+        BlockPos pos          = event.getPos();
+        AABB     colBoxInside = new AABB(pos);
 
-        List<RoomAtmosphere> entityStream = level.getEntitiesOfClass(RoomAtmosphere.class, colBoxInside);
-        for (RoomAtmosphere atmosphere : entityStream) {
+        // one query covering the block and its 6 neighbours, instead of up to 7 separate queries
+        // for every single block update in every dimension
+        List<RoomAtmosphere> nearby = level.getEntitiesOfClass(RoomAtmosphere.class, colBoxInside.inflate(1.0));
+        if (nearby.isEmpty()) {
+            return;
+        }
+
+        boolean smarter = CSConfigs.SERVER.smarterSearch.get();
+        List<RoomAtmosphere> insideRooms = new ArrayList<>();
+        for (RoomAtmosphere atmosphere : nearby) {
+            if (atmosphere.getBoundingBox().intersects(colBoxInside)) {
+                insideRooms.add(atmosphere);
+            }
+        }
+
+        boolean blockPlaced = false;
+        for (RoomAtmosphere atmosphere : insideRooms) {
             if (atmosphere.getShape().inside(colBoxInside)) {
                 blockPlaced = true;
             }
         }
+
+        // rebuilds are queued on the room and processed on its next tick, so a burst of block
+        // updates (piston, door, machine) results in one rebuild instead of one per update
         if (blockPlaced) {
-            for (RoomAtmosphere atmosphere : entityStream) {
-                if (CSConfigs.SERVER.smarterSearch.get()){
-                    atmosphere.regenerateRoom(event.getPos());
+            for (RoomAtmosphere atmosphere : insideRooms) {
+                if (smarter) {
+                    atmosphere.requestRegenerate(pos);
                 } else {
-                    atmosphere.resetShape();
-                    atmosphere.regenerateRoom(atmosphere.getOnPos());
+                    atmosphere.requestFullRebuild();
                 }
             }
-        }
-        else {
-            for (Direction direction :
-                    event.getNotifiedSides()) {
-                AABB colBoxOutside = new AABB(event.getPos().relative(direction));
-                entityStream = level.getEntitiesOfClass(RoomAtmosphere.class, colBoxOutside);
-
-                for (RoomAtmosphere atmosphere : entityStream) {
-                    if (CSConfigs.SERVER.smarterSearch.get()) {
-                        atmosphere.regenerateRoom(event.getPos().relative(direction));
-                    } else {
-                        atmosphere.resetShape();
-                        atmosphere.regenerateRoom(atmosphere.getOnPos());
+        } else {
+            for (Direction direction : event.getNotifiedSides()) {
+                BlockPos neighbour = pos.relative(direction);
+                AABB colBoxOutside = new AABB(neighbour);
+                for (RoomAtmosphere atmosphere : nearby) {
+                    if (atmosphere.getBoundingBox().intersects(colBoxOutside)) {
+                        if (smarter) {
+                            atmosphere.requestRegenerate(neighbour);
+                        } else {
+                            atmosphere.requestFullRebuild();
+                        }
                     }
                 }
             }

@@ -146,7 +146,7 @@ public class OxygenBacktankBlock extends HorizontalDirectionalBlock
                 .orElse(0);
 		CompoundTag tag = stack.getOrCreateTag();
 		tag.putFloat("Oxygen", air);
-		tag.putFloat("prevOxygen",air);
+		//tag.putFloat("prevOxygen",air);
 
 		ListTag enchants = blockEntityOptional.map(OxygenBacktankBlockEntity::getEnchantmentTag)
 			.orElse(new ListTag());

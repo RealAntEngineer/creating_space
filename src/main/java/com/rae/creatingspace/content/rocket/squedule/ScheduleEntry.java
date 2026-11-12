@@ -15,6 +15,7 @@ public class ScheduleEntry {
     public List<List<ScheduleWaitCondition>> conditions;
 
     public ScheduleEntry() {
+        instruction = null;
         conditions = new ArrayList<>();
     }
 

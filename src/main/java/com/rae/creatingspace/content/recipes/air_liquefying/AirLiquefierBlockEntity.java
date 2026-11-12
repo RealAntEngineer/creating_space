@@ -207,7 +207,6 @@ public class AirLiquefierBlockEntity extends KineticBlockEntity implements IHave
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
         LangBuilder mb = CreateLang.translate("generic.unit.millibuckets");
-
         boolean added = false;
         for (int i = 0; i < fluidCapability.orElse(new FluidTank(0)).getTanks(); i++) {
             FluidStack fluidStack = fluidCapability.orElse(new FluidTank(0)).getFluidInTank(i);

@@ -106,7 +106,7 @@ public class RocketControlsBlock extends Block implements IBE<RocketControlsBloc
         if (worldIn.isClientSide)
             return;
         withBlockEntityDo(worldIn, pos, be -> {
-            be.setInitialPosMap(RocketControlsBlockEntity.getPosMap(stack.getOrCreateTag().getCompound("initialPosMap")));
+            //be.setInitialPosMap(RocketControlsBlockEntity.getPosMap(stack.getOrCreateTag().getCompound("initialPosMap")));
             if (stack.hasCustomHoverName())
                 be.setCustomName(stack.getHoverName());
         });

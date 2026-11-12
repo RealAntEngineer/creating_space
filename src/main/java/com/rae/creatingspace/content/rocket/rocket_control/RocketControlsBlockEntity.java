@@ -31,8 +31,6 @@ public class RocketControlsBlockEntity extends SmartBlockEntity implements Namea
 
     private boolean assembleNextTick = false;
 
-    public HashMap<ResourceLocation,BlockPos> initialPosMap = new HashMap<>();
-
     public static Codec<Map<ResourceLocation,BlockPos>> POS_MAP_CODEC = Codec.unboundedMap(ResourceLocation.CODEC,BlockPos.CODEC);
     public RocketControlsBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type,pos, state);
@@ -77,6 +75,7 @@ public class RocketControlsBlockEntity extends SmartBlockEntity implements Namea
 
     private void assemble() {
 
+        assert level != null;
         if (!(level.getBlockState(worldPosition)
                 .getBlock() instanceof RocketControlsBlock)) {
             return;
@@ -116,10 +115,6 @@ public class RocketControlsBlockEntity extends SmartBlockEntity implements Namea
         super.tick();
 
         assert this.level != null;
-        if (!this.initialPosMap.containsKey(this.level.dimension().location())) {
-            this.initialPosMap.put(this.level.dimension().location(),this.getBlockPos());
-        }
-
 
         if (assembleNextTick) {
             assemble();
@@ -131,7 +126,7 @@ public class RocketControlsBlockEntity extends SmartBlockEntity implements Namea
     @Override
     protected void write(CompoundTag compound, boolean clientPacket) {
         AssemblyException.write(compound, lastException);
-        compound.put("initialPosMap", putPosMap(this.initialPosMap));
+        //compound.put("initialPosMap", putPosMap(this.initialPosMap));
         super.write(compound, clientPacket);
     }
 
@@ -146,7 +141,7 @@ public class RocketControlsBlockEntity extends SmartBlockEntity implements Namea
     @Override
     protected void read(CompoundTag compound, boolean clientPacket) {
         lastException = AssemblyException.read(compound);
-        this.initialPosMap = getPosMap((CompoundTag) compound.get("initialPosMap"));
+        //this.initialPosMap = getPosMap((CompoundTag) compound.get("initialPosMap"));
         super.read(compound, clientPacket);
     }
     public static  HashMap<ResourceLocation,BlockPos> getPosMap(CompoundTag compound) {
@@ -157,7 +152,7 @@ public class RocketControlsBlockEntity extends SmartBlockEntity implements Namea
                 }).orElse(new HashMap<>()));
     }
 
-    public boolean noLocalisation() {
+    /*public boolean noLocalisation() {
         return initialPosMap.isEmpty();
     }
 
@@ -168,5 +163,5 @@ public class RocketControlsBlockEntity extends SmartBlockEntity implements Namea
     public void setInitialPosMap(HashMap<ResourceLocation, BlockPos> initialPosMap) {
         this.initialPosMap = new HashMap<>(initialPosMap);
         notifyUpdate();
-    }
+    }*/
 }

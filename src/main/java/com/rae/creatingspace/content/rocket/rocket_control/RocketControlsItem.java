@@ -20,7 +20,7 @@ public class RocketControlsItem extends BlockItem {
     public RocketControlsItem(Block p_40565_, Properties p_40566_) {
         super(p_40565_, p_40566_);
     }
-    @NonnullDefault
+    /*@NonnullDefault
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> components, TooltipFlag flag) {
         super.appendHoverText(stack, level, components, flag);
@@ -36,5 +36,5 @@ public class RocketControlsItem extends BlockItem {
             );
         }
 
-    }
+    }*/
 }

@@ -198,7 +198,9 @@ public class RocketScheduleRuntime {
             if (cost <= 0) {
                 return null;
             } else {
-                return new RocketPath(currentWorld, destinationWorld, destination.getXYCoord(),cost);
+                Vec2 coords = destination.getXYCoord();
+                return new RocketPath(currentWorld, destinationWorld, coords == null ?
+                        new Vec2(rocket.getBlockX(), rocket.getBlockZ()) : coords, cost);
             }
         }
 

@@ -483,18 +483,18 @@ public class BlockInit {
 
     public static final BlockEntry<Block> MOON_STONE_BRICK = REGISTRATE
             .block("moon_stone_brick",Block::new).initialProperties(()-> Blocks.STONE)
+            .transform(pickaxeOnly())
             .recipe((c, p) -> p.stonecutting(
                     DataIngredient.items(MOON_STONE.get()), RecipeCategory.BUILDING_BLOCKS, c))
-            .transform(pickaxeOnly())
             .item()
             .transform(customItemModel("moon_stone_brick"))
             .register();
 
     public static final BlockEntry<Block> POLISHED_MOON_STONE = REGISTRATE
             .block("polished_moon_stone",Block::new).initialProperties(()-> Blocks.STONE)
+            .transform(pickaxeOnly())
             .recipe((c, p) -> p.stonecutting(
                     DataIngredient.items(MOON_STONE.get()), RecipeCategory.BUILDING_BLOCKS, c))
-            .transform(pickaxeOnly())
             .item()
             .transform(customItemModel("polished_moon_stone"))
             .register();
@@ -510,8 +510,8 @@ public class BlockInit {
     public static final BlockEntry<RegolithSurfaceBlock> MOON_SURFACE_REGOLITH = REGISTRATE
             .block("moon_surface_regolith",RegolithSurfaceBlock::new).initialProperties(()-> Blocks.DIRT)
             .properties(p-> p.sound(SoundType.SNOW).mapColor(MapColor.SNOW))
-            .tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_SHOVEL)
             .loot((lt, bl) -> lt.add(bl, lt.createSingleItemTable(MOON_REGOLITH.get())))
+            .tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_SHOVEL)
             .item()
             .transform(customItemModel("moon_surface_regolith"))
             .register();

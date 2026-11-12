@@ -71,13 +71,13 @@ public class CreatingSpace {
         BlockEntityInit.register();
         EntityInit.register();
         FluidInit.register();
+        MiscInit.register(modEventBus);
         PropellantTypeInit.register(modEventBus);
         PaintingInit.register(modEventBus);
         RecipeInit.register(modEventBus);
         ParticleTypeInit.register(modEventBus);
 
         EntityDataSerializersInit.register(modEventBus);
-        MiscInit.register(modEventBus);
         CreativeModeTabsInit.register(modEventBus);
 
         CSConfigs.registerConfigs(modLoadingContext);
