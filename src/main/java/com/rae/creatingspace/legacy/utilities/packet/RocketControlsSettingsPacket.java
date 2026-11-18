@@ -47,7 +47,7 @@ public class RocketControlsSettingsPacket extends BlockEntityConfigurationPacket
     @Override
     protected void applySettings(ServerPlayer player, RocketControlsBlockEntity sealerBlockEntity) {
 
-        sealerBlockEntity.setInitialPosMap(initialPosMap);
+        //sealerBlockEntity.setInitialPosMap(initialPosMap);
     }
     @Override
     protected void applySettings(RocketControlsBlockEntity sealerBlockEntity) {

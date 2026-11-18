@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "creatingspace:moon_stone"
+  },
+  "result":  "creatingspace:moon_stone_brick"
+}
