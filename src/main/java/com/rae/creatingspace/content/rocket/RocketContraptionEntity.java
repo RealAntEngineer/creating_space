@@ -608,23 +608,21 @@ public class RocketContraptionEntity extends AbstractContraptionEntity implement
 
     //TODO remake this based on the carriage logic (passenger logic only)
     @Override
-    public Entity changeDimension(DimensionTransition transition) {
+    public @Nullable Entity changeDimension(DimensionTransition transition) {
         if (!CommonHooks.onTravelToDimension(this, transition.newLevel().dimension())) {
             return null;
         } else {
-            Level serverlevel1 = this.level();
-            if (serverlevel1 instanceof ServerLevel) {
-                ServerLevel serverlevel = (ServerLevel) serverlevel1;
-                if (!this.isRemoved()) {
+            if (this.level() instanceof ServerLevel serverlevel && !this.isRemoved()) {
                     ServerLevel  destinationLevel  = transition.newLevel();
                     List<Entity> passengers        = this.getPassengers();
                     List<Entity> collidingEntities = level().getEntities(this, this.getBoundingBox());
                     collidingEntities.removeAll(passengers);
                     this.unRide();
-                    List<Entity> transportedPassengers = new ArrayList();
-                    List<Entity> transportedCE         = new ArrayList();
+                    //List<Entity> transportedPassengers = new ArrayList<>();
+                    //List<Entity> transportedCE         = new ArrayList<>();
 
-                    for (Entity entity : passengers) {
+                    //doesn't that means that we make the passengers move first ? we should restore the offsets to the rocket afterward to avoid issues
+                    /*for (Entity entity : passengers) {
                         Entity entity1 = entity.changeDimension(transition);
                         if (entity1 != null) {
                             transportedPassengers.add(entity1);
@@ -635,7 +633,7 @@ public class RocketContraptionEntity extends AbstractContraptionEntity implement
                         if (entity1 != null) {
                             transportedCE.add(entity1);
                         }
-                    }
+                    }*/
                     BlockPos previousRocketPos = this.getOnPos();
                     serverlevel.getProfiler().push("changeDimension");
                     RocketContraptionEntity newEntity = destinationLevel.dimension() == serverlevel.dimension() ? this : (RocketContraptionEntity) this.getType().create(destinationLevel);
@@ -651,8 +649,8 @@ public class RocketContraptionEntity extends AbstractContraptionEntity implement
                             destinationLevel.addDuringTeleport(newEntity);
                         }
                         //adding previously riding passengers and collidingEntities ( separated, so they keep riding when arriving)
-                        for (int i = 0; i < transportedPassengers.size(); i++) {
-                            Entity passenger = transportedPassengers.get(i);
+                        for (int i = 0; i < passengers.size(); i++) {
+                            Entity passenger = passengers.get(i);
                             passenger.moveTo(transition.pos().x, transition.pos().y, transition.pos().z, passenger.getYRot(), passenger.getXRot());
 
                             if (passenger instanceof ServerPlayer player) {
@@ -665,7 +663,7 @@ public class RocketContraptionEntity extends AbstractContraptionEntity implement
                                 }
                             }
                         }
-                        for (Entity movedEntity : transportedCE) {
+                        for (Entity movedEntity : collidingEntities) {
                             BlockPos posDif = movedEntity.getOnPos().subtract(previousRocketPos);
                             movedEntity.moveTo(transition.pos().x + posDif.getX(), transition.pos().y + posDif.getY(), transition.pos().z + posDif.getZ(), movedEntity.getYRot(), movedEntity.getXRot());
 
@@ -691,7 +689,6 @@ public class RocketContraptionEntity extends AbstractContraptionEntity implement
                     transition.postDimensionTransition().onTransition(newEntity);
                     serverlevel.getProfiler().pop();
                     return newEntity;
-                }
             }
 
             return null;

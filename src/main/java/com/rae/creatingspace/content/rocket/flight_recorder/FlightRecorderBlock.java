@@ -40,15 +40,4 @@ public class FlightRecorderBlock extends DirectionalAxisKineticBlock implements 
     public BlockEntityType<? extends FlightRecorderBlockEntity> getBlockEntityType() {
         return BlockEntityInit.FLIGHT_RECORDER.get();
     }
-
-    @Nullable
-    @Override
-    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide() ? null : ($0,pos,$1,blockEntity) -> {
-            if(blockEntity instanceof FlightRecorderBlockEntity flightRecorderBlockEntity) {
-                flightRecorderBlockEntity.tick(level,pos,state, flightRecorderBlockEntity);
-            }
-        };
-    }
-
 }
